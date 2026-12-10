@@ -1,6 +1,6 @@
 {
-  "appId": "ir.aamoza.wordgame",
-  "appName": "عاموزا",
+  "appId": "com.aamoza.game",
+  "appName": "Aamoza Game",
   "webDir": "dist",
   "android": {
     "allowMixedContent": false
