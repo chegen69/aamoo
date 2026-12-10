@@ -1,0 +1,31 @@
+name: Game quality checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies (repository currently has no lockfile)
+        run: npm install --no-audit --no-fund
+      - name: Run automated tests
+        run: npm test
+      - name: TypeScript check
+        run: npm run lint
+      - name: Production web build
+        run: npm run build
