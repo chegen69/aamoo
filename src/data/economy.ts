@@ -14,7 +14,11 @@ export const BONUS_WORD_CAP_PER_LEVEL = 10;
 export const REWARDED_AD_COINS = 15;
 export const MAX_REWARDED_ADS_PER_DAY = 3;
 
-export function calculateLevelReward(levelId: number, answerCount: number): number {
-  const base = 14 + Math.min(16, Math.max(0, Math.floor(answerCount)) * 3);
-  return base + (levelId % 10 === 0 ? 15 : 0);
+/**
+ * First-time level clear: 10 coins.
+ * Every tenth level grants a small 5-coin milestone bonus.
+ * Answer count no longer inflates rewards, keeping the long-term economy predictable.
+ */
+export function calculateLevelReward(levelId: number, _answerCount: number): number {
+  return 10 + (levelId % 10 === 0 ? 5 : 0);
 }
