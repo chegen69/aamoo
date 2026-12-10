@@ -2,7 +2,6 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import express, { type Request, type Response, type NextFunction } from 'express';
-import dotenv from 'dotenv';
 import {
   TOTAL_LEVELS,
   getDailyChallengeLevel,
@@ -15,9 +14,8 @@ import {
   splitPersianLetters,
 } from './src/data/persianLexicon.ts';
 
-dotenv.config();
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT || 3000);
 const IS_PROD = process.env.NODE_ENV === 'production';
 
 // Safe server-side persistence directory confined strictly within workspace
