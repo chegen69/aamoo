@@ -40,6 +40,8 @@ jobs:
         run: npx cap add android
       - name: Sync Capacitor
         run: npx cap sync android
+      - name: Generate branded Android launcher and splash assets
+        run: npx @capacitor/assets generate --android --assetPath assets --iconBackgroundColor '#07142B' --iconBackgroundColorDark '#07142B' --splashBackgroundColor '#07142B' --splashBackgroundColorDark '#07142B'
       - name: Keep approved portrait layout and safe resize behavior
         run: |
           python3 - <<'PY'
