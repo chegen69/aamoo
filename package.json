@@ -22,7 +22,8 @@
     "vite": "^8.3.0",
     "express": "^4.21.2",
     "motion": "^12.23.24",
-    "@capacitor/core": "^7.4.3"
+    "@capacitor/core": "^7.4.3",
+    "@capacitor/android": "^7.4.3"
   },
   "devDependencies": {
     "@types/node": "^22.14.0",
