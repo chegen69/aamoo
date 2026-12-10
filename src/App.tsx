@@ -1,3 +1,5 @@
+import { App as CapacitorApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   TOTAL_LEVELS,
@@ -103,6 +105,41 @@ export default function App() {
       mounted = false;
     };
   }, []);
+
+  // Handle Android system back: pause gameplay, dismiss overlays, return from map, or exit title.
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let disposed = false;
+    let listener: { remove: () => Promise<void> } | undefined;
+    CapacitorApp.addListener('backButton', () => {
+      if (loading) return;
+      if (activeModal) {
+        if (activeModal === 'victory') {
+          setActiveModal(null);
+          setView('title');
+        } else {
+          setActiveModal(null);
+        }
+        return;
+      }
+      if (view === 'playing') {
+        setActiveModal('pause');
+      } else if (view === 'chapters') {
+        setView('title');
+      } else {
+        void CapacitorApp.exitApp();
+      }
+    }).then((handle) => {
+      if (disposed) void handle.remove();
+      else listener = handle;
+    }).catch(() => {
+      // Native back listener may be unavailable in preview or a test harness.
+    });
+    return () => {
+      disposed = true;
+      if (listener) void listener.remove();
+    };
+  }, [loading, activeModal, view]);
 
   // Sync game state machine to document.body.dataset.state
   useEffect(() => {
