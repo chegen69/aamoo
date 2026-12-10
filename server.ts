@@ -489,16 +489,24 @@ async function startServer() {
       return;
     }
 
-    // Check realistic solve time against server start timestamp (prevents 0ms automated bots)
-    if (player.activeLevelStart && player.activeLevelStart.levelId === levelId) {
-      const serverElapsed = Date.now() - player.activeLevelStart.startedAt;
-      if (serverElapsed < 250) {
-        res.status(429).json({ error: 'سرعت غیرطبیعی شناسایی شد.' });
-        return;
-      }
+    // Completion must belong to the server-issued active session; client-invented nonces are rejected.
+    if (!player.activeLevelStart ||
+        player.activeLevelStart.levelId !== levelId ||
+        player.activeLevelStart.nonce !== nonce) {
+      res.status(409).json({ error: 'نشست مرحله معتبر نیست؛ مرحله را دوباره شروع کنید.' });
+      return;
+    }
+    const serverElapsed = Date.now() - player.activeLevelStart.startedAt;
+    if (serverElapsed < 2200) {
+      res.status(429).json({ error: 'برای ثبت نتیجه، زمان حل مرحله کافی نیست.' });
+      return;
     }
 
     const level = isDaily ? getDailyChallengeLevel(dailyDate) : getLevel(levelId);
+    if (isDaily && level.id !== levelId) {
+      res.status(409).json({ error: 'چالش روز تغییر کرده است؛ چالش امروز را دوباره آغاز کنید.' });
+      return;
+    }
     const submittedNormSet = new Set(
       (submittedAnswers as unknown[])
         .filter((x: unknown): x is string => typeof x === 'string')
@@ -521,7 +529,7 @@ async function startServer() {
         player.dailyChallengesCompleted.push(dailyDate);
         earnedCoins = level.rewardCoins;
       } else {
-        earnedCoins = 10;
+        earnedCoins = 0;
       }
     } else {
       const key = String(levelId);
@@ -531,11 +539,12 @@ async function startServer() {
       if (levelId === player.unlockedLevel && player.unlockedLevel < TOTAL_LEVELS) {
         player.unlockedLevel += 1;
       }
-      earnedCoins = isFirstClear ? level.rewardCoins : 10;
+      // Replays can improve stars but cannot be farmed for currency.
+      earnedCoins = isFirstClear ? level.rewardCoins : 0;
+      if (isFirstClear) player.totalWordsFound += level.answers.length;
     }
 
     player.coins += earnedCoins;
-    player.totalWordsFound += level.answers.length;
     if (!player.completedLevelReceipts) player.completedLevelReceipts = [];
     player.completedLevelReceipts.push({ nonce, levelId, earnedCoins, stars });
     player.activeLevelStart = null;
