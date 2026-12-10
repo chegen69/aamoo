@@ -70,7 +70,8 @@ interface PlayerRecord {
   usedNonces: string[];
   completedLevelReceipts?: CompletedLevelReceipt[];
   usedPurchaseTokens: string[];
-  activeLevelStart: { levelId: number; startedAt: number; claimedBonus: string[] } | null;
+  activeLevelStart: { levelId: number; startedAt: number; nonce: string; claimedBonus: string[] } | null;
+  bonusClaimsByLevel: Record<string, string[]>;
   createdAt: number;
   updatedAt: number;
 }
@@ -83,7 +84,11 @@ function loadLedgerFromDisk(): void {
     const raw = fs.readFileSync(LEDGER_FILE, 'utf8');
     const parsed = JSON.parse(raw) as Record<string, PlayerRecord>;
     for (const [id, rec] of Object.entries(parsed)) {
-      if (rec && typeof rec.playerId === 'string' && typeof rec.coins === 'number') {
+      if (rec && typeof rec.playerId === 'string' && Number.isFinite(rec.coins)) {
+        rec.bonusClaimsByLevel = rec.bonusClaimsByLevel && typeof rec.bonusClaimsByLevel === 'object' ? rec.bonusClaimsByLevel : {};
+        rec.usedNonces = Array.isArray(rec.usedNonces) ? rec.usedNonces : [];
+        rec.usedPurchaseTokens = Array.isArray(rec.usedPurchaseTokens) ? rec.usedPurchaseTokens : [];
+        rec.dailyChallengesCompleted = Array.isArray(rec.dailyChallengesCompleted) ? rec.dailyChallengesCompleted : [];
         PLAYERS.set(id, rec);
       }
     }
@@ -179,6 +184,7 @@ function createDefaultPlayer(playerId: string): PlayerRecord {
     completedLevelReceipts: [],
     usedPurchaseTokens: [],
     activeLevelStart: null,
+    bonusClaimsByLevel: {},
     createdAt: now,
     updatedAt: now,
   };
@@ -374,12 +380,13 @@ async function startServer() {
       res.status(403).json({ error: 'این مرحله هنوز باز نشده است.' });
       return;
     }
+    const nonce = crypto.randomBytes(16).toString('hex');
     player.activeLevelStart = {
       levelId,
       startedAt: Date.now(),
+      nonce,
       claimedBonus: [],
     };
-    const nonce = crypto.randomBytes(12).toString('hex');
     res.json({ levelNonce: nonce });
   });
 
