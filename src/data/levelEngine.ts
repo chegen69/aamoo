@@ -1,3 +1,4 @@
+import { calculateLevelReward, DAILY_CHALLENGE_REWARD } from './economy';
 import {
   PERSIAN_LEXICON,
   PERSIAN_WORD_SET,
@@ -293,9 +294,7 @@ function getDifficultyForLevel(levelId: number): DifficultyLabel {
 }
 
 function computeRewardCoins(levelId: number, answerCount: number): number {
-  const base = 35 + Math.min(50, Math.floor(answerCount * 8));
-  const milestoneBonus = levelId % 10 === 0 ? 60 : 0;
-  return base + milestoneBonus;
+  return calculateLevelReward(levelId, answerCount);
 }
 
 // Deterministic seeded PRNG (Mulberry32) so level generation & shuffles are repeatable
@@ -626,7 +625,7 @@ export function getDailyChallengeLevel(dateKey: string): LevelDefinition {
   return {
     ...base,
     id: 9000 + (Math.abs(hash) % 999),
-    rewardCoins: 65,
+    rewardCoins: DAILY_CHALLENGE_REWARD,
   };
 }
 
