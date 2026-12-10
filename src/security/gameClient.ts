@@ -1,4 +1,4 @@
-import { INITIAL_COINS, HINT_COSTS, WEEKLY_REWARDS, BONUS_WORD_REWARD, BONUS_WORD_CAP_PER_LEVEL } from '../data/economy';
+import { INITIAL_COINS, HINT_COSTS, WEEKLY_REWARDS, BONUS_WORD_REWARD, BONUS_WORD_CAP_PER_LEVEL, MAX_REWARDED_ADS_PER_DAY } from '../data/economy';
 import { Capacitor } from '@capacitor/core';
 import {
   ClockDriftDetector,
@@ -52,7 +52,7 @@ const DEFAULT_SNAPSHOT: PlayerSnapshot = {
   dailyChallengesCompleted: [],
   weeklyDay: 0,
   lastWeeklyClaimDate: '',
-  adsRemainingToday: 10,
+  adsRemainingToday: MAX_REWARDED_ADS_PER_DAY,
   serverTimestamp: Date.now(),
   integrityToken: '',
 };
