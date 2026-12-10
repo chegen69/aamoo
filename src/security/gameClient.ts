@@ -12,6 +12,18 @@ import {
 import { normalizePersian, splitPersianLetters } from '../data/persianLexicon';
 
 const OFFLINE_CACHE_KEY = 'aamoza_offline_snap_v1';
+const OFFLINE_BONUS_CLAIMS_KEY = 'aamoza_offline_bonus_claims_v1';
+
+class ApiResponseError extends Error {
+  constructor(message: string, public readonly status: number) {
+    super(message);
+    this.name = 'ApiResponseError';
+  }
+}
+
+function isApiResponseError(error: unknown): error is ApiResponseError {
+  return error instanceof ApiResponseError;
+}
 
 export interface PlayerSnapshot {
   playerName: string;
@@ -116,7 +128,7 @@ class GameApiClient {
       if (data?.snapshot) {
         this.syncSealed(data.snapshot as PlayerSnapshot);
       }
-      throw new Error(data?.error || 'خطا در ارتباط با سرور بازی');
+      throw new ApiResponseError(data?.error || 'خطا در ارتباط با سرور بازی', res.status);
     }
     if (data?.snapshot) {
       this.syncSealed(data.snapshot as PlayerSnapshot);
@@ -189,7 +201,8 @@ class GameApiClient {
         isDaily,
       });
       return data.levelNonce;
-    } catch {
+    } catch (err) {
+      if (isApiResponseError(err)) throw err;
       return `local_${levelId}_${Date.now()}`;
     }
   }
@@ -207,8 +220,22 @@ class GameApiClient {
         isDaily,
         dailyDate,
       });
-    } catch {
+    } catch (err) {
+      if (isApiResponseError(err)) throw err;
       const snap = { ...this.getWorkingSnapshot() };
+      const key = isDaily ? `daily:${dailyDate ?? new Date().toISOString().slice(0, 10)}` : `level:${levelId}`;
+      let claims: Record<string, string[]> = {};
+      try {
+        claims = JSON.parse(window.localStorage.getItem(OFFLINE_BONUS_CLAIMS_KEY) || '{}');
+      } catch {
+        claims = {};
+      }
+      const list = Array.isArray(claims[key]) ? claims[key] : [];
+      const normalized = normalizePersian(word);
+      if (list.includes(normalized) || list.length >= 15) return { awarded: 0, snapshot: snap };
+      list.push(normalized);
+      claims[key] = list;
+      try { window.localStorage.setItem(OFFLINE_BONUS_CLAIMS_KEY, JSON.stringify(claims)); } catch { /* storage may be unavailable */ }
       snap.coins += 3;
       snap.totalBonusFound += 1;
       snap.serverTimestamp = Date.now();
@@ -227,8 +254,9 @@ class GameApiClient {
   }): Promise<{ earnedCoins: number; stars: number; snapshot: PlayerSnapshot }> {
     try {
       return await this.request('/api/level/complete', params);
-    } catch {
-      // Verified offline/resilience progression so players are never trapped on a solved level
+    } catch (err) {
+      if (isApiResponseError(err)) throw err;
+      // Local-only fallback allows offline play; it is not server-verified.
       const dateKey = params.dailyDate ?? new Date().toISOString().slice(0, 10);
       const level = params.isDaily
         ? getDailyChallengeLevel(dateKey)
@@ -296,7 +324,7 @@ class GameApiClient {
       return await this.request('/api/hint/use', params);
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
-      if (msg.includes('سکه کافی') || msg.includes('پیدا شده‌اند') || msg.includes('باقی نمانده')) {
+      if (isApiResponseError(err) || msg.includes('سکه کافی') || msg.includes('پیدا شده‌اند') || msg.includes('باقی نمانده')) {
         throw err;
       }
       const cost = HINT_COSTS[params.hintType];
@@ -374,7 +402,7 @@ class GameApiClient {
       return await this.request('/api/daily/claim');
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
-      if (msg.includes('قبلاً دریافت')) throw err;
+      if (isApiResponseError(err) || msg.includes('قبلاً دریافت')) throw err;
       const today = new Date().toISOString().slice(0, 10);
       const snap = { ...this.getWorkingSnapshot() };
       if (snap.lastWeeklyClaimDate === today) {
@@ -393,7 +421,8 @@ class GameApiClient {
   public async updatePlayerName(name: string): Promise<{ snapshot: PlayerSnapshot }> {
     try {
       return await this.request('/api/profile/name', { name });
-    } catch {
+    } catch (err) {
+      if (isApiResponseError(err)) throw err;
       const cleaned = name.trim().replace(/[<>/"'`]/g, '').slice(0, 24);
       if (cleaned.length < 2) {
         throw new Error('نام باید حداقل ۲ حرف باشد.');
