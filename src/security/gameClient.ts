@@ -1,3 +1,4 @@
+import { INITIAL_COINS, HINT_COSTS, WEEKLY_REWARDS, BONUS_WORD_REWARD, BONUS_WORD_CAP_PER_LEVEL } from '../data/economy';
 import { Capacitor } from '@capacitor/core';
 import {
   ClockDriftDetector,
@@ -43,7 +44,7 @@ export interface PlayerSnapshot {
 
 const DEFAULT_SNAPSHOT: PlayerSnapshot = {
   playerName: 'ماجراجو',
-  coins: 120,
+  coins: INITIAL_COINS,
   unlockedLevel: 1,
   levelStars: {},
   totalWordsFound: 0,
@@ -56,13 +57,6 @@ const DEFAULT_SNAPSHOT: PlayerSnapshot = {
   integrityToken: '',
 };
 
-const HINT_COSTS: Record<'letter' | 'word' | 'shuffle', number> = {
-  letter: 10,
-  shuffle: 15,
-  word: 30,
-};
-
-const WEEKLY_REWARDS = [30, 45, 60, 80, 100, 130, 250];
 
 class GameApiClient {
   // Held strictly in JS memory (never written to localStorage)
@@ -238,15 +232,15 @@ class GameApiClient {
       }
       const list = Array.isArray(claims[key]) ? claims[key] : [];
       const normalized = normalizePersian(word);
-      if (list.includes(normalized) || list.length >= 15) return { awarded: 0, snapshot: snap };
+      if (list.includes(normalized) || list.length >= BONUS_WORD_CAP_PER_LEVEL) return { awarded: 0, snapshot: snap };
       list.push(normalized);
       claims[key] = list;
       try { window.localStorage.setItem(OFFLINE_BONUS_CLAIMS_KEY, JSON.stringify(claims)); } catch { /* storage may be unavailable */ }
-      snap.coins += 3;
+      snap.coins += BONUS_WORD_REWARD;
       snap.totalBonusFound += 1;
       snap.serverTimestamp = Date.now();
       this.syncSealed(snap);
-      return { awarded: 3, snapshot: snap };
+      return { awarded: BONUS_WORD_REWARD, snapshot: snap };
     }
   }
 
