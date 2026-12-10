@@ -1,0 +1,68 @@
+name: Android installable debug APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-debug-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools;platforms;android-35;build-tools;35.0.0'
+      - name: Install npm dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build web bundle
+        run: npm run build
+      - name: Generate native Android wrapper
+        run: npx cap add android
+      - name: Sync Capacitor
+        run: npx cap sync android
+      - name: Keep approved portrait layout and safe resize behavior
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('android/app/src/main/AndroidManifest.xml')
+          s=p.read_text()
+          marker='android:name=".MainActivity"'
+          if marker not in s:
+              raise SystemExit('MainActivity declaration not found; refusing blind manifest edit')
+          if 'android:screenOrientation=' not in s:
+              s=s.replace(marker, marker+' android:screenOrientation="portrait"', 1)
+          p.write_text(s)
+          PY
+      - name: Build signed installable debug APK
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug
+      - name: Verify APK signature
+        run: |
+          APK="$(find android/app/build/outputs/apk/debug -maxdepth 1 -name '*-debug.apk' -print -quit)"
+          test -n "$APK"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          echo "APK_PATH=$APK" >> "$GITHUB_ENV"
+      - name: Upload signed debug APK for device testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: aamoza-debug-signed-apk
+          path: ${{ env.APK_PATH }}
+          if-no-files-found: error
+          retention-days: 7
