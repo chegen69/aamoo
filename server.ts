@@ -623,73 +623,13 @@ async function startServer() {
     res.status(400).json({ error: 'حرف پنهانی برای نمایش باقی نمانده است.' });
   });
 
-  // Optional Rewarded Ad Challenge (anti-spoof timing + daily limit)
-  app.post('/api/ad/start', verifyMutationHeader, (req, res) => {
-    const player = authenticateRequest(req);
-    if (!player) {
-      res.status(401).json({ error: 'نشست کاربری معتبر نیست.' });
-      return;
-    }
-    const adNonce = crypto.randomBytes(10).toString('hex');
-    const adToken = createSignedToken({
-      pid: player.playerId,
-      an: adNonce,
-      iat: Date.now(),
-    });
-    res.json({ adToken });
+  // Rewarded ads are intentionally fail-closed until a real SDK and server-side
+  // provider receipt verification are integrated. Client timers are never proof of an ad view.
+  app.post('/api/ad/start', verifyMutationHeader, (_req, res) => {
+    res.status(503).json({ error: 'تبلیغات جایزه‌دار هنوز به شبکه واقعی و تایید امن متصل نشده است.' });
   });
-
-  app.post('/api/ad/claim', verifyMutationHeader, (req, res) => {
-    const player = authenticateRequest(req);
-    if (!player) {
-      res.status(401).json({ error: 'نشست کاربری معتبر نیست.' });
-      return;
-    }
-    const adToken = typeof req.body?.adToken === 'string' ? req.body.adToken : '';
-    const verified = verifySignedToken(adToken);
-    if (!verified.valid || !verified.payload) {
-      res.status(403).json({ error: 'توکن تبلیغ معتبر نیست.' });
-      return;
-    }
-
-    let parsed: { pid?: string; an?: string; iat?: number };
-    try {
-      parsed = JSON.parse(verified.payload);
-    } catch {
-      res.status(400).json({ error: 'توکن نامعتبر.' });
-      return;
-    }
-
-    if (parsed.pid !== player.playerId || !parsed.an || !parsed.iat) {
-      res.status(403).json({ error: 'عدم تطابق نشست تبلیغ.' });
-      return;
-    }
-    if (player.usedNonces.includes(parsed.an)) {
-      res.status(409).json({ error: 'پاداش این تبلیغ قبلاً دریافت شده است.' });
-      return;
-    }
-    // Enforce genuine ad watch time (>= 2800ms)
-    if (Date.now() - parsed.iat < 2800) {
-      res.status(403).json({ error: 'تماشای تبلیغ کامل نشده است.' });
-      return;
-    }
-
-    const today = getUtcDateKey();
-    if (player.adsClaimedToday.date !== today) {
-      player.adsClaimedToday = { date: today, count: 0 };
-    }
-    if (player.adsClaimedToday.count >= 10) {
-      res.status(429).json({ error: 'سقف دریافت سکه تبلیغ امروز پر شده است.' });
-      return;
-    }
-
-    player.usedNonces.push(parsed.an);
-    player.adsClaimedToday.count += 1;
-    player.coins += 25;
-    player.updatedAt = Date.now();
-    scheduleSaveLedger();
-
-    res.json({ awarded: 25, snapshot: buildPublicSnapshot(player) });
+  app.post('/api/ad/claim', verifyMutationHeader, (_req, res) => {
+    res.status(503).json({ error: 'پاداش تبلیغ تا زمان تایید رسید معتبر شبکه غیرفعال است.' });
   });
 
   // Weekly Daily Login Reward (server-verified date)
@@ -716,98 +656,13 @@ async function startServer() {
     res.json({ awarded: reward, day: player.weeklyDay, snapshot: buildPublicSnapshot(player) });
   });
 
-  // Store Billing Intent & Verification (ready for Cafe Bazaar / Myket SDK hooks)
-  app.post('/api/purchase/intent', verifyMutationHeader, (req, res) => {
-    const player = authenticateRequest(req);
-    if (!player) {
-      res.status(401).json({ error: 'نشست کاربری معتبر نیست.' });
-      return;
-    }
-    const productId = typeof req.body?.productId === 'string' ? req.body.productId : '';
-    if (!STORE_CATALOG[productId]) {
-      res.status(400).json({ error: 'بسته انتخاب‌شده نامعتبر است.' });
-      return;
-    }
-    const intentNonce = crypto.randomBytes(12).toString('hex');
-    const intentToken = createSignedToken({
-      pid: player.playerId,
-      sku: productId,
-      in: intentNonce,
-      iat: Date.now(),
-    });
-    res.json({ intentToken });
+  // Billing is disabled until native SDK integration and server-side receipt
+  // verification are implemented. Never mint coins based on client-supplied tokens.
+  app.post('/api/purchase/intent', verifyMutationHeader, (_req, res) => {
+    res.status(503).json({ error: 'خرید درون‌برنامه‌ای هنوز پیکربندی نشده است.' });
   });
-
-  app.post('/api/purchase/verify', verifyMutationHeader, (req, res) => {
-    const player = authenticateRequest(req);
-    if (!player) {
-      res.status(401).json({ error: 'نشست کاربری معتبر نیست.' });
-      return;
-    }
-
-    const productId = typeof req.body?.productId === 'string' ? req.body.productId : '';
-    const market = typeof req.body?.market === 'string' ? req.body.market : 'preview';
-    const sku = STORE_CATALOG[productId];
-    if (!sku) {
-      res.status(400).json({ error: 'شناسه خرید نامعتبر است.' });
-      return;
-    }
-
-    if (!['bazaar', 'myket', 'preview'].includes(market)) {
-      res.status(400).json({ error: 'فروشگاه پرداخت نامعتبر است.' });
-      return;
-    }
-
-    // Require one-time server-issued intentToken so forged client POSTs cannot mint coins
-    const intentToken = typeof req.body?.intentToken === 'string' ? req.body.intentToken : '';
-    const verified = verifySignedToken(intentToken);
-    if (!verified.valid || !verified.payload) {
-      res.status(403).json({ error: 'تراکنش نامعتبر شناسایی شد.' });
-      return;
-    }
-    let parsed: { pid?: string; sku?: string; in?: string; iat?: number };
-    try {
-      parsed = JSON.parse(verified.payload);
-    } catch {
-      res.status(400).json({ error: 'توکن تراکنش مخدوش است.' });
-      return;
-    }
-    if (parsed.pid !== player.playerId || parsed.sku !== productId || !parsed.in) {
-      res.status(403).json({ error: 'عدم تطابق تراکنش.' });
-      return;
-    }
-    if (player.usedPurchaseTokens.includes(parsed.in)) {
-      res.status(409).json({ error: 'این تراکنش قبلاً اعمال شده است.' });
-      return;
-    }
-
-    // When invoked from Cafe Bazaar or Myket Android SDK bridges, require & deduplicate native purchaseToken
-    const nativePurchaseToken =
-      typeof req.body?.purchaseToken === 'string' ? req.body.purchaseToken.trim() : '';
-    if (market === 'bazaar' || market === 'myket') {
-      if (nativePurchaseToken.length < 6) {
-        res.status(400).json({ error: 'توکن پرداخت فروشگاه نامعتبر است.' });
-        return;
-      }
-      const receiptKey = `${market}:${nativePurchaseToken}`;
-      if (player.usedPurchaseTokens.includes(receiptKey)) {
-        res.status(409).json({ error: 'این رسید خرید قبلاً ثبت شده است.' });
-        return;
-      }
-      player.usedPurchaseTokens.push(receiptKey);
-    }
-
-    player.usedPurchaseTokens.push(parsed.in);
-
-    player.coins += sku.coins;
-    player.updatedAt = Date.now();
-    scheduleSaveLedger();
-
-    res.json({
-      awarded: sku.coins,
-      market,
-      snapshot: buildPublicSnapshot(player),
-    });
+  app.post('/api/purchase/verify', verifyMutationHeader, (_req, res) => {
+    res.status(503).json({ error: 'رسید خرید بدون تایید مستقیم فروشگاه پذیرفته نمی‌شود.' });
   });
 
   if (!IS_PROD) {
