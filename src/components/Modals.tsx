@@ -1,3 +1,4 @@
+import { WEEKLY_REWARDS, REWARDED_AD_COINS } from '../data/economy';
 import React, { useEffect, useState } from 'react';
 import {
   Award,
@@ -226,7 +227,6 @@ export function PauseModal({
   );
 }
 
-const WEEKLY_AMOUNTS = [30, 45, 60, 80, 100, 130, 250];
 
 export function DailyChallengeModal({
   snapshot,
@@ -288,7 +288,7 @@ export function DailyChallengeModal({
         <div className="p-4 rounded-2xl bg-[#07142B]/80 border border-[#0FA3B1]/50 text-center">
           <TreasureChestBadge className="w-16 h-16 mx-auto mb-2" />
           <p className="text-sm font-bold text-[#FEF3C7]">
-            هر روز یک معمای ویژه با ۶۵ سکه جایزه!
+            هر روز یک معمای ویژه با ۲۵ سکه جایزه!
           </p>
           <button
             type="button"
@@ -317,7 +317,7 @@ export function DailyChallengeModal({
         <div className="mt-4">
           <h3 className="text-sm font-black text-[#FDE68A] mb-2">پاداش هفتگی حضور</h3>
           <div className="grid grid-cols-4 gap-2">
-            {WEEKLY_AMOUNTS.map((amt, idx) => {
+            {WEEKLY_REWARDS.map((amt, idx) => {
               const claimed = idx < snapshot.weeklyDay;
               const isNext = idx === snapshot.weeklyDay % 7 && !alreadyClaimedToday;
               return (
@@ -455,7 +455,7 @@ export function ShopModal({
                 <span>ویدیوی جایزه‌دار (اختیاری)</span>
               </div>
               <p className="text-xs text-[#CBD5E1] mt-0.5 tabular-nums">
-                +۲۵ سکه پس از تایید تبلیغ واقعی · باقیمانده امروز: {toPersianDigits(snapshot.adsRemainingToday)}
+                +{toPersianDigits(REWARDED_AD_COINS)} سکه پس از تایید تبلیغ واقعی · باقیمانده امروز: {toPersianDigits(snapshot.adsRemainingToday)}
               </p>
             </div>
             <button
