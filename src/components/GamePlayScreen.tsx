@@ -224,25 +224,31 @@ export function GamePlayScreen({
       }
 
       if (outcome.status === 'bonus') {
-        const nextBonus = [...foundBonusWords, outcome.matchedWord];
-        const nextCombo = comboStreak + 1;
-        const nextBest = Math.max(bestCombo, nextCombo);
-        setComboStreak(nextCombo);
-        setBestCombo(nextBest);
-        setFoundBonusWords(nextBonus);
-        soundEngine.playBonusWord();
-        showTempFeedback(`واژه اضافی «${outcome.matchedWord}» (+۳ سکه)`, 'bonus');
-
         try {
+          // Wait for the server-issued level session before claiming an extra word.
+          if (startPromiseRef.current) await startPromiseRef.current;
           const res = await gameApi.claimBonusWord(
             level.id,
             outcome.matchedWord,
             isDailyChallenge,
             dailyDateKey
           );
+          const nextBonus = [...foundBonusWords, outcome.matchedWord];
+          setFoundBonusWords(nextBonus);
           onSnapshotUpdate(res.snapshot);
-        } catch {
-          // Non-fatal if duplicate
+          if (res.awarded > 0) {
+            const nextCombo = comboStreak + 1;
+            const nextBest = Math.max(bestCombo, nextCombo);
+            setComboStreak(nextCombo);
+            setBestCombo(nextBest);
+            soundEngine.playBonusWord();
+            showTempFeedback(`واژه اضافی «${outcome.matchedWord}» (+${toPersianDigits(res.awarded)} سکه)`, 'bonus');
+          } else {
+            showTempFeedback('پاداش این واژه قبلاً دریافت شده یا سقف واژه‌های جایزه پر شده است.', 'info');
+          }
+        } catch (err) {
+          // Do not visually grant coins or mark the word claimed when the server rejects it.
+          showTempFeedback(err instanceof Error ? err.message : 'ثبت واژه جایزه ناموفق بود', 'error');
         }
         return;
       }
