@@ -241,22 +241,40 @@ const REGISTERED_PACK_LEVELS = new Map<number, LevelDefinition>();
 
 export function registerLevelPack(pack: LevelPackChunk): number {
   let count = 0;
+  if (!pack || !Array.isArray(pack.levels)) return count;
   for (const lvl of pack.levels) {
-    const validAnswers = lvl.answers.filter(
-      (ans) =>
-        normalizePersian(ans).length >= 3 &&
-        PERSIAN_WORD_SET.has(normalizePersian(ans)) &&
-        canFormWord(ans, lvl.letters)
-    );
-    if (validAnswers.length >= 2) {
-      REGISTERED_PACK_LEVELS.set(lvl.id, {
-        ...lvl,
-        answers: validAnswers,
-        answerLengths: validAnswers.map((a) => splitPersianLetters(a).length),
-        source: 'pack',
-      });
-      count += 1;
+    if (!Number.isInteger(lvl.id) || lvl.id < 1 || lvl.id > TOTAL_LEVELS) continue;
+    if (!Array.isArray(lvl.letters) || lvl.letters.length < 3 || lvl.letters.length > 7) continue;
+    if (lvl.letters.some((letter) => splitPersianLetters(letter).length !== 1)) continue;
+
+    const seen = new Set<string>();
+    const validAnswers: string[] = [];
+    for (const ans of Array.isArray(lvl.answers) ? lvl.answers : []) {
+      const norm = normalizePersian(ans);
+      if (norm.length < 3 || seen.has(norm) || !PERSIAN_WORD_SET.has(norm) || !canFormWord(ans, lvl.letters)) continue;
+      seen.add(norm);
+      validAnswers.push(ans);
     }
+    if (validAnswers.length < 2) continue;
+
+    const seenBonus = new Set<string>();
+    const bonusWords = (Array.isArray(lvl.bonusWords) ? lvl.bonusWords : []).filter((word) => {
+      const norm = normalizePersian(word);
+      if (norm.length < 2 || seen.has(norm) || seenBonus.has(norm) || !PERSIAN_WORD_SET.has(norm) || !canFormWord(word, lvl.letters)) return false;
+      seenBonus.add(norm);
+      return true;
+    });
+
+    REGISTERED_PACK_LEVELS.set(lvl.id, {
+      ...lvl,
+      letters: [...lvl.letters],
+      answers: validAnswers,
+      answerLengths: validAnswers.map((a) => splitPersianLetters(a).length),
+      bonusWords,
+      rewardCoins: Number.isFinite(lvl.rewardCoins) ? Math.max(0, Math.min(300, Math.floor(lvl.rewardCoins))) : 0,
+      source: 'pack',
+    });
+    count += 1;
   }
   return count;
 }
