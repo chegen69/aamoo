@@ -1,3 +1,4 @@
+import { HINT_COSTS, BONUS_WORD_REWARD } from '../data/economy';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
@@ -282,7 +283,7 @@ export function GamePlayScreen({
     if (busyHint || isSubmittingComplete || completingRef.current) return;
     soundEngine.playButtonClick();
 
-    const cost = hintType === 'letter' ? 10 : hintType === 'shuffle' ? 15 : 30;
+    const cost = HINT_COSTS[hintType];
     if (snapshot.coins < cost) {
       showTempFeedback('سکه کافی ندارید! از فروشگاه یا واژه اضافی سکه بگیرید', 'error');
       onOpenShop();
@@ -373,7 +374,7 @@ export function GamePlayScreen({
             {isDailyChallenge ? 'چالش روزانه' : formatLevelTitle(level.id)}
           </div>
           <div className="text-[11px] text-[#99F6E4] font-medium truncate">
-            {isDailyChallenge ? 'پاداش ویژه ۶۵ سکه' : `${chapter.title} · ${level.difficulty}`}
+            {isDailyChallenge ? 'پاداش ویژه ۲۵ سکه' : `${chapter.title} · ${level.difficulty}`}
           </div>
         </div>
 
@@ -499,7 +500,7 @@ export function GamePlayScreen({
             <Lightbulb className="w-4 h-4 text-[#FBBF24] shrink-0" />
             <div className="flex flex-col items-start leading-tight">
               <span className="text-xs font-extrabold whitespace-nowrap">یک حرف</span>
-              <span className="text-[10px] text-[#FDE047] tabular-nums">۱۰ سکه</span>
+              <span className="text-[10px] text-[#FDE047] tabular-nums">۱۲ سکه</span>
             </div>
           </button>
 
@@ -512,7 +513,7 @@ export function GamePlayScreen({
             <Shuffle className="w-4 h-4 text-[#5EEAD4] shrink-0" />
             <div className="flex flex-col items-start leading-tight">
               <span className="text-xs font-extrabold whitespace-nowrap">چیدمان</span>
-              <span className="text-[10px] text-[#99F6E4] tabular-nums">۱۵ سکه</span>
+              <span className="text-[10px] text-[#99F6E4] tabular-nums">۱۸ سکه</span>
             </div>
           </button>
 
@@ -525,7 +526,7 @@ export function GamePlayScreen({
             <Wand2 className="w-4 h-4 text-[#FBBF24] shrink-0" />
             <div className="flex flex-col items-start leading-tight">
               <span className="text-xs font-extrabold whitespace-nowrap">یک کلمه</span>
-              <span className="text-[10px] text-[#FDE047] tabular-nums">۳۰ سکه</span>
+              <span className="text-[10px] text-[#FDE047] tabular-nums">۴۵ سکه</span>
             </div>
           </button>
         </div>
@@ -609,7 +610,7 @@ export function GamePlayScreen({
               )
             ) : foundBonusWords.length === 0 ? (
               <p className="text-sm text-[#CBD5E1] py-4 text-center leading-relaxed">
-                هر واژه معتبر فارسی دیگری که با این حروف بسازید، اینجا ذخیره می‌شود و ۳ سکه جایزه دارد!
+                هر واژه معتبر فارسی دیگری که با این حروف بسازید، اینجا ذخیره می‌شود و ${toPersianDigits(BONUS_WORD_REWARD)} سکه جایزه دارد!
               </p>
             ) : (
               <div className="flex flex-col gap-2 max-h-60 overflow-y-auto aamoza-scroll py-1">
