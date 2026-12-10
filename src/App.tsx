@@ -1,3 +1,4 @@
+import { INITIAL_COINS } from './data/economy';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -39,7 +40,7 @@ type ActiveModal =
 
 const FALLBACK_SNAPSHOT: PlayerSnapshot = {
   playerName: 'ماجراجو',
-  coins: 120,
+  coins: INITIAL_COINS,
   unlockedLevel: 1,
   levelStars: {},
   totalWordsFound: 0,
