@@ -1,4 +1,4 @@
-import { INITIAL_COINS } from './data/economy';
+import { INITIAL_COINS, MAX_REWARDED_ADS_PER_DAY } from './data/economy';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -48,7 +48,7 @@ const FALLBACK_SNAPSHOT: PlayerSnapshot = {
   dailyChallengesCompleted: [],
   weeklyDay: 0,
   lastWeeklyClaimDate: '',
-  adsRemainingToday: 10,
+  adsRemainingToday: MAX_REWARDED_ADS_PER_DAY,
   serverTimestamp: Date.now(),
   integrityToken: '',
 };
