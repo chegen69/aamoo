@@ -1,6 +1,0 @@
-{
-  "name": "عاموزا — بازی کلمه‌سازی فارسی",
-  "description": "بازی فکری و ماجراجویی کلمه‌سازی فارسی با هزاران مرحله متنوع، اتصال حروف با کشیدن انگشت، پاداش روزانه و طراحی فانتزی ایرانی.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
