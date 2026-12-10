@@ -1,7 +1,7 @@
 {
   "name": "aamoza-word-game",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/data/*.test.ts src/security/*.test.ts src/services/*.test.ts"
+    "test": "tsx --test src/data/*.test.ts src/security/*.test.ts src/services/*.test.ts",
+    "cap:sync": "cap sync android"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
@@ -20,7 +21,8 @@
     "react-dom": "^19.0.1",
     "vite": "^8.3.0",
     "express": "^4.21.2",
-    "motion": "^12.23.24"
+    "motion": "^12.23.24",
+    "@capacitor/core": "^7.4.3"
   },
   "devDependencies": {
     "@types/node": "^22.14.0",
@@ -30,6 +32,7 @@
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
     "typescript": "^7.0.2",
-    "@types/express": "^4.17.21"
+    "@types/express": "^4.17.21",
+    "@capacitor/cli": "^7.4.3"
   }
 }
