@@ -400,7 +400,7 @@ async function startServer() {
     const levelId = Number(req.body?.levelId);
     const isDaily = Boolean(req.body?.isDaily);
     const word = typeof req.body?.word === 'string' ? req.body.word : '';
-    const dailyDate = typeof req.body?.dailyDate === 'string' ? req.body.dailyDate : getUtcDateKey();
+    const dailyDate = getUtcDateKey();
 
     if (!Number.isInteger(levelId) || levelId < 1 || !word) {
       res.status(400).json({ error: 'داده نامعتبر است.' });
@@ -420,17 +420,23 @@ async function startServer() {
     }
 
     if (!player.activeLevelStart || player.activeLevelStart.levelId !== level.id) {
-      player.activeLevelStart = { levelId: level.id, startedAt: Date.now(), claimedBonus: [] };
+      res.status(409).json({ error: 'ابتدا همین مرحله را از داخل بازی شروع کنید.' });
+      return;
     }
-    if (player.activeLevelStart.claimedBonus.includes(norm)) {
+    const bonusKey = isDaily ? `daily:${dailyDate}` : `level:${levelId}`;
+    if (!player.bonusClaimsByLevel) player.bonusClaimsByLevel = {};
+    const lifetimeClaims = player.bonusClaimsByLevel[bonusKey] ?? [];
+    if (lifetimeClaims.includes(norm) || player.activeLevelStart.claimedBonus.includes(norm)) {
       res.json({ awarded: 0, snapshot: buildPublicSnapshot(player) });
       return;
     }
-    if (player.activeLevelStart.claimedBonus.length >= 15) {
+    if (lifetimeClaims.length >= 15) {
       res.json({ awarded: 0, snapshot: buildPublicSnapshot(player) });
       return;
     }
 
+    lifetimeClaims.push(norm);
+    player.bonusClaimsByLevel[bonusKey] = lifetimeClaims;
     player.activeLevelStart.claimedBonus.push(norm);
     player.coins += 3;
     player.totalBonusFound += 1;
@@ -450,7 +456,7 @@ async function startServer() {
 
     const levelId = Number(req.body?.levelId);
     const isDaily = Boolean(req.body?.isDaily);
-    const dailyDate = typeof req.body?.dailyDate === 'string' ? req.body.dailyDate : getUtcDateKey();
+    const dailyDate = getUtcDateKey();
     const submittedAnswers = Array.isArray(req.body?.foundAnswers) ? req.body.foundAnswers : [];
     const nonce = typeof req.body?.nonce === 'string' ? req.body.nonce : '';
     const hintsUsed = Math.max(0, Number(req.body?.hintsUsed) || 0);
@@ -554,7 +560,7 @@ async function startServer() {
     const hintType = req.body?.hintType as 'letter' | 'word' | 'shuffle';
     const levelId = Number(req.body?.levelId);
     const isDaily = Boolean(req.body?.isDaily);
-    const dailyDate = typeof req.body?.dailyDate === 'string' ? req.body.dailyDate : getUtcDateKey();
+    const dailyDate = getUtcDateKey();
     const foundAnswers: string[] = Array.isArray(req.body?.foundAnswers) ? req.body.foundAnswers : [];
     const revealedIndices: Record<string, number[]> =
       req.body?.revealedIndices && typeof req.body.revealedIndices === 'object'
