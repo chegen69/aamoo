@@ -204,7 +204,7 @@ function buildPublicSnapshot(rec: PlayerRecord) {
     lastWeeklyClaimDate: rec.lastWeeklyClaimDate,
     adsRemainingToday: Math.max(
       0,
-      10 - (rec.adsClaimedToday.date === getUtcDateKey() ? rec.adsClaimedToday.count : 0)
+      MAX_REWARDED_ADS_PER_DAY - (rec.adsClaimedToday.date === getUtcDateKey() ? rec.adsClaimedToday.count : 0)
     ),
     serverTimestamp: Date.now(),
   };
