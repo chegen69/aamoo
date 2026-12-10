@@ -77,6 +77,15 @@ jobs:
           if not gradle.exists():
               raise SystemExit('Expected Groovy app build.gradle missing; cannot safely inject signing')
           s=gradle.read_text()
+          lines=s.splitlines()
+          found=False
+          for i,line in enumerate(lines):
+              if line.strip().startswith('versionName '):
+                  lines[i]=line[:len(line)-len(line.lstrip())]+'versionName "1.0.0"'
+                  found=True
+                  break
+          if not found: raise SystemExit('Could not set Android versionName')
+          s='\n'.join(lines)+'\n'
           signing='''signingConfigs {
               release {
                   storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))
