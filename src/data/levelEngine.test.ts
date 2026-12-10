@@ -40,6 +40,10 @@ test('all 2500 levels generate rapidly with valid Persian dictionary words only'
     assert.ok(lvl.answers.length >= 2, `Level ${id} must have at least 2 answers`);
     assert.ok(lvl.letters.length >= 3 && lvl.letters.length <= 7, `Level ${id} wheel size valid`);
 
+    const normalizedRequired = lvl.answers.map(normalizePersian);
+    assert.equal(new Set(normalizedRequired).size, normalizedRequired.length, `Level ${id} must not duplicate a required answer`);
+    assert.ok(lvl.answers.every((ans) => splitPersianLetters(ans).length >= 3), `Level ${id} required answers must be at least 3 letters`);
+
     for (let i = 0; i < lvl.answers.length; i++) {
       const ans = lvl.answers[i];
       assert.ok(
@@ -149,4 +153,43 @@ test('daily challenge and external level pack registration work deterministicall
   assert.equal(count, 1);
   const loaded = getLevel(2499);
   assert.deepEqual(loaded.answers, ['بهار', 'بار', 'ابر']);
+});
+
+test('external level packs deduplicate normalized answers and reject invalid slots', () => {
+  const count = registerLevelPack({
+    packId: 'dedupe-test',
+    levels: [
+      {
+        id: 2498,
+        chapterId: 5,
+        letters: ['ب', 'ه', 'ا', 'ر'],
+        answers: ['بهار', 'بهار', 'بار', 'ابر'],
+        answerLengths: [],
+        bonusWords: ['بهار', 'راه', 'راه', 'کلمه_نامعتبر'],
+        difficulty: 'استادانه',
+        difficultyScore: 2498,
+        rewardCoins: 9999,
+        category: 'nature',
+        source: 'pack',
+      },
+      {
+        id: 0,
+        chapterId: 1,
+        letters: ['ا', 'ب', 'ر'],
+        answers: ['ابر', 'بر'],
+        answerLengths: [],
+        bonusWords: [],
+        difficulty: 'خیلی ساده',
+        difficultyScore: 0,
+        rewardCoins: 10,
+        category: 'general',
+        source: 'pack',
+      },
+    ],
+  });
+  assert.equal(count, 1);
+  const packed = getLevel(2498);
+  assert.deepEqual(packed.answers, ['بهار', 'بار', 'ابر']);
+  assert.deepEqual(packed.bonusWords, ['راه']);
+  assert.equal(packed.rewardCoins, 300);
 });
