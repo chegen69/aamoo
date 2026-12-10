@@ -46,6 +46,7 @@ jobs:
           from pathlib import Path
           p=Path('android/app/src/main/AndroidManifest.xml')
           s=p.read_text()
+          s='\n'.join(line for line in s.splitlines() if not any(f'android:name="{perm}"' in line for perm in ('android.permission.INTERNET','android.permission.ACCESS_NETWORK_STATE')))+'\n'
           marker='android:name=".MainActivity"'
           if marker not in s:
               raise SystemExit('MainActivity declaration not found; refusing blind manifest edit')
