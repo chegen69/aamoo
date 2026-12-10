@@ -1,3 +1,4 @@
+import { INITIAL_COINS, HINT_COSTS, WEEKLY_REWARDS, BONUS_WORD_REWARD, BONUS_WORD_CAP_PER_LEVEL, MAX_REWARDED_ADS_PER_DAY } from './src/data/economy';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -171,7 +172,7 @@ function createDefaultPlayer(playerId: string): PlayerRecord {
   return {
     playerId,
     playerName: 'ماجراجو',
-    coins: 120,
+    coins: INITIAL_COINS,
     unlockedLevel: 1,
     levelStars: {},
     totalWordsFound: 0,
@@ -220,19 +221,12 @@ function getUtcDateKey(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-const HINT_COSTS: Record<'letter' | 'word' | 'shuffle', number> = {
-  letter: 10,
-  shuffle: 15,
-  word: 30,
-};
-
 const STORE_CATALOG: Record<string, { coins: number; priceToman: number }> = {
   pack_small: { coins: 250, priceToman: 19000 },
   pack_medium: { coins: 750, priceToman: 39000 },
   pack_large: { coins: 2000, priceToman: 69000 },
 };
 
-const WEEKLY_REWARDS = [30, 45, 60, 80, 100, 130, 250];
 
 function authenticateRequest(req: Request): PlayerRecord | null {
   const cookies = parseCookies(req);
@@ -437,7 +431,7 @@ async function startServer() {
       res.json({ awarded: 0, snapshot: buildPublicSnapshot(player) });
       return;
     }
-    if (lifetimeClaims.length >= 15) {
+    if (lifetimeClaims.length >= BONUS_WORD_CAP_PER_LEVEL) {
       res.json({ awarded: 0, snapshot: buildPublicSnapshot(player) });
       return;
     }
@@ -445,12 +439,12 @@ async function startServer() {
     lifetimeClaims.push(norm);
     player.bonusClaimsByLevel[bonusKey] = lifetimeClaims;
     player.activeLevelStart.claimedBonus.push(norm);
-    player.coins += 3;
+    player.coins += BONUS_WORD_REWARD;
     player.totalBonusFound += 1;
     player.updatedAt = Date.now();
     scheduleSaveLedger();
 
-    res.json({ awarded: 3, snapshot: buildPublicSnapshot(player) });
+    res.json({ awarded: BONUS_WORD_REWARD, snapshot: buildPublicSnapshot(player) });
   });
 
   // Authoritative level completion verification
