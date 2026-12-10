@@ -455,7 +455,7 @@ export function ShopModal({
                 <span>ویدیوی جایزه‌دار (اختیاری)</span>
               </div>
               <p className="text-xs text-[#CBD5E1] mt-0.5 tabular-nums">
-                +۲۵ سکه رایگان · باقیمانده امروز: {toPersianDigits(snapshot.adsRemainingToday)}
+                +۲۵ سکه پس از تایید تبلیغ واقعی · باقیمانده امروز: {toPersianDigits(snapshot.adsRemainingToday)}
               </p>
             </div>
             <button
