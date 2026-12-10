@@ -291,7 +291,7 @@ class GameApiClient {
         const prevStars = snap.levelStars[key] ?? 0;
         const isFirstClear = prevStars === 0;
         snap.levelStars[key] = Math.max(prevStars, stars);
-        if (params.levelId >= snap.unlockedLevel && snap.unlockedLevel < TOTAL_LEVELS) {
+        if (params.levelId === snap.unlockedLevel && snap.unlockedLevel < TOTAL_LEVELS) {
           snap.unlockedLevel = params.levelId + 1;
         }
         earnedCoins = isFirstClear ? level.rewardCoins : 0;
