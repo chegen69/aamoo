@@ -368,52 +368,30 @@ export function ShopModal({
   onClose: () => void;
 }) {
   const [adActive, setAdActive] = useState(false);
-  const [adSecondsLeft, setAdSecondsLeft] = useState(4);
-  const [adToken, setAdToken] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const [busyPack, setBusyPack] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!adActive || adSecondsLeft <= 0) return;
-    const t = setTimeout(() => setAdSecondsLeft((s) => s - 1), 1000);
-    return () => clearTimeout(t);
-  }, [adActive, adSecondsLeft]);
-
   const handleStartOptionalAd = async () => {
     if (snapshot.adsRemainingToday <= 0) {
-      setMessage('ظرفیت تبلیغ رایگان امروز تکمیل شده است.');
+      setMessage('ظرفیت دریافت پاداش امروز تکمیل شده است.');
+      return;
+    }
+    if (!adService.hasNativeBridge()) {
+      setMessage('تبلیغ جایزه‌دار هنوز به SDK واقعی شبکه تبلیغاتی متصل نشده است؛ هیچ سکه آزمایشی داده نمی‌شود.');
       return;
     }
     setMessage(null);
+    setAdActive(true);
     try {
-      if (adService.hasNativeBridge()) {
-        const res = await adService.playNativeRewardedAd();
-        if (res) {
-          onSnapshotUpdate(res.snapshot);
-          soundEngine.playCoinReward();
-          setMessage(`+${toPersianDigits(res.awarded)} سکه جایزه به حساب شما اضافه شد!`);
-          return;
-        }
-      }
-      const token = await gameApi.startRewardedAd();
-      setAdToken(token);
-      setAdSecondsLeft(4);
-      setAdActive(true);
-    } catch (err) {
-      setMessage(err instanceof Error ? err.message : 'خطا در شروع تبلیغ');
-    }
-  };
-
-  const handleClaimAd = async () => {
-    try {
-      const res = await gameApi.claimRewardedAd(adToken);
+      const res = await adService.playNativeRewardedAd();
+      if (!res) throw new Error('شبکه تبلیغاتی در دسترس نیست.');
       onSnapshotUpdate(res.snapshot);
       soundEngine.playCoinReward();
-      setAdActive(false);
       setMessage(`+${toPersianDigits(res.awarded)} سکه جایزه به حساب شما اضافه شد!`);
     } catch (err) {
+      setMessage(err instanceof Error ? err.message : 'خطا در پخش یا تایید تبلیغ');
+    } finally {
       setAdActive(false);
-      setMessage(err instanceof Error ? err.message : 'خطا در تایید پاداش تبلیغ');
     }
   };
 
@@ -482,30 +460,23 @@ export function ShopModal({
             </div>
             <button
               type="button"
-              disabled={adActive || snapshot.adsRemainingToday <= 0}
+              disabled={adActive || snapshot.adsRemainingToday <= 0 || !adService.hasNativeBridge()}
               onClick={handleStartOptionalAd}
               className="px-3 py-2 rounded-xl bg-[#16A34A] text-white text-xs font-black shrink-0 disabled:opacity-45"
             >
-              تماشا
+              {adService.hasNativeBridge() ? 'تماشا' : 'به‌زودی'}
             </button>
           </div>
 
           {adActive && (
-            <div className="mt-3 p-3 rounded-xl bg-[#0B1E3D] border border-[#F59E0B] text-center">
-              <p className="text-xs text-[#FEF3C7] mb-2">
-                {adSecondsLeft > 0
-                  ? `در حال پخش تبلیغ اختیاری... ${toPersianDigits(adSecondsLeft)} ثانیه`
-                  : 'پخش تبلیغ کامل شد!'}
-              </p>
-              <button
-                type="button"
-                disabled={adSecondsLeft > 0}
-                onClick={handleClaimAd}
-                className="w-full h-10 rounded-xl bg-[#F59E0B] text-[#0B1E3D] font-black text-xs disabled:opacity-45"
-              >
-                دریافت ۲۵ سکه
-              </button>
+            <div className="mt-3 p-3 rounded-xl bg-[#0B1E3D] border border-[#F59E0B] text-center text-xs text-[#FEF3C7]">
+              در حال اجرای SDK تبلیغ واقعی و انتظار برای نتیجه تاییدشده…
             </div>
+          )}
+          {!adService.hasNativeBridge() && (
+            <p className="mt-2 text-[11px] text-[#94A3B8]">
+              این قابلیت تا اتصال SDK رسمی و تایید امن پاداش غیرفعال است.
+            </p>
           )}
         </div>
 
@@ -531,11 +502,11 @@ export function ShopModal({
               </div>
               <button
                 type="button"
-                disabled={busyPack === pack.id}
+                disabled={busyPack === pack.id || !providerInfo.available}
                 onClick={() => handleBuyPack(pack.id)}
                 className="px-3.5 py-2 rounded-xl bg-gradient-to-b from-[#F59E0B] to-[#D97706] text-[#0B1E3D] font-black text-xs whitespace-nowrap"
               >
-                {busyPack === pack.id ? 'در حال تایید...' : pack.priceLabel}
+                {busyPack === pack.id ? 'در حال تایید...' : providerInfo.available ? pack.priceLabel : 'غیرفعال'}
               </button>
             </div>
           ))}
