@@ -56,6 +56,8 @@ jobs:
         run: npx cap add android
       - name: Sync native wrapper
         run: npx cap sync android
+      - name: Generate branded Android launcher and splash assets
+        run: npx @capacitor/assets generate --android --assetPath assets --iconBackgroundColor '#07142B' --iconBackgroundColorDark '#07142B' --splashBackgroundColor '#07142B' --splashBackgroundColorDark '#07142B'
       - name: Apply portrait and release signing configuration
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
