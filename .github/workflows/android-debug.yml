@@ -48,6 +48,16 @@ jobs:
           if 'android:screenOrientation=' not in s:
               s=s.replace(marker, marker+' android:screenOrientation="portrait"', 1)
           p.write_text(s)
+          gradle=Path('android/app/build.gradle')
+          gs=gradle.read_text().splitlines()
+          found=False
+          for i,line in enumerate(gs):
+              if line.strip().startswith('versionName '):
+                  gs[i]=line[:len(line)-len(line.lstrip())]+'versionName "1.0.0"'
+                  found=True
+                  break
+          if not found: raise SystemExit('Could not set Android versionName')
+          gradle.write_text('\n'.join(gs)+'\n')
           PY
       - name: Build signed installable debug APK
         working-directory: android
