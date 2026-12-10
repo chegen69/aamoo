@@ -70,7 +70,7 @@ interface PlayerRecord {
   usedNonces: string[];
   completedLevelReceipts?: CompletedLevelReceipt[];
   usedPurchaseTokens: string[];
-  activeLevelStart: { levelId: number; startedAt: number; nonce: string; claimedBonus: string[] } | null;
+  activeLevelStart: { levelId: number; startedAt: number; nonce: string; dailyDate?: string; claimedBonus: string[] } | null;
   bonusClaimsByLevel: Record<string, string[]>;
   createdAt: number;
   updatedAt: number;
@@ -376,8 +376,13 @@ async function startServer() {
       res.status(400).json({ error: 'شماره مرحله نامعتبر است.' });
       return;
     }
-    if (!isDaily && levelId > player.unlockedLevel) {
+    if (!isDaily && (levelId > player.unlockedLevel || levelId > TOTAL_LEVELS)) {
       res.status(403).json({ error: 'این مرحله هنوز باز نشده است.' });
+      return;
+    }
+    const startedDailyDate = isDaily ? getUtcDateKey() : undefined;
+    if (isDaily && getDailyChallengeLevel(startedDailyDate!).id !== levelId) {
+      res.status(409).json({ error: 'شناسه چالش با چالش روز جاری مطابقت ندارد.' });
       return;
     }
     const nonce = crypto.randomBytes(16).toString('hex');
@@ -385,6 +390,7 @@ async function startServer() {
       levelId,
       startedAt: Date.now(),
       nonce,
+      ...(startedDailyDate ? { dailyDate: startedDailyDate } : {}),
       claimedBonus: [],
     };
     res.json({ levelNonce: nonce });
@@ -400,7 +406,7 @@ async function startServer() {
     const levelId = Number(req.body?.levelId);
     const isDaily = Boolean(req.body?.isDaily);
     const word = typeof req.body?.word === 'string' ? req.body.word : '';
-    const dailyDate = getUtcDateKey();
+    const dailyDate = isDaily && player.activeLevelStart?.dailyDate ? player.activeLevelStart.dailyDate : getUtcDateKey();
 
     if (!Number.isInteger(levelId) || levelId < 1 || !word) {
       res.status(400).json({ error: 'داده نامعتبر است.' });
@@ -419,8 +425,9 @@ async function startServer() {
       return;
     }
 
-    if (!player.activeLevelStart || player.activeLevelStart.levelId !== level.id) {
-      res.status(409).json({ error: 'ابتدا همین مرحله را از داخل بازی شروع کنید.' });
+    if (!player.activeLevelStart || player.activeLevelStart.levelId !== level.id ||
+        Date.now() - player.activeLevelStart.startedAt > 24 * 60 * 60 * 1000) {
+      res.status(409).json({ error: 'نشست مرحله معتبر یا تازه نیست؛ مرحله را دوباره شروع کنید.' });
       return;
     }
     const bonusKey = isDaily ? `daily:${dailyDate}` : `level:${levelId}`;
@@ -456,7 +463,7 @@ async function startServer() {
 
     const levelId = Number(req.body?.levelId);
     const isDaily = Boolean(req.body?.isDaily);
-    const dailyDate = getUtcDateKey();
+    let dailyDate = getUtcDateKey();
     const submittedAnswers = Array.isArray(req.body?.foundAnswers) ? req.body.foundAnswers : [];
     const nonce = typeof req.body?.nonce === 'string' ? req.body.nonce : '';
     const hintsUsed = Math.max(0, Number(req.body?.hintsUsed) || 0);
@@ -495,6 +502,17 @@ async function startServer() {
         player.activeLevelStart.nonce !== nonce) {
       res.status(409).json({ error: 'نشست مرحله معتبر نیست؛ مرحله را دوباره شروع کنید.' });
       return;
+    }
+    if (Date.now() - player.activeLevelStart.startedAt > 24 * 60 * 60 * 1000) {
+      res.status(409).json({ error: 'نشست مرحله منقضی شده است؛ مرحله را دوباره شروع کنید.' });
+      return;
+    }
+    if (isDaily) {
+      if (!player.activeLevelStart.dailyDate) {
+        res.status(409).json({ error: 'نشست چالش روز معتبر نیست.' });
+        return;
+      }
+      dailyDate = player.activeLevelStart.dailyDate;
     }
     const serverElapsed = Date.now() - player.activeLevelStart.startedAt;
     if (serverElapsed < 2200) {
