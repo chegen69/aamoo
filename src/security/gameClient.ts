@@ -256,7 +256,7 @@ class GameApiClient {
           snap.dailyChallengesCompleted.push(dateKey);
           earnedCoins = level.rewardCoins;
         } else {
-          earnedCoins = 10;
+          earnedCoins = 0;
         }
       } else {
         const key = String(params.levelId);
@@ -266,7 +266,7 @@ class GameApiClient {
         if (params.levelId >= snap.unlockedLevel && snap.unlockedLevel < TOTAL_LEVELS) {
           snap.unlockedLevel = params.levelId + 1;
         }
-        earnedCoins = isFirstClear ? level.rewardCoins : 10;
+        earnedCoins = isFirstClear ? level.rewardCoins : 0;
       }
 
       snap.coins += earnedCoins;
