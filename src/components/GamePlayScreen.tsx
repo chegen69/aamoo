@@ -610,7 +610,7 @@ export function GamePlayScreen({
               )
             ) : foundBonusWords.length === 0 ? (
               <p className="text-sm text-[#CBD5E1] py-4 text-center leading-relaxed">
-                هر واژه معتبر فارسی دیگری که با این حروف بسازید، اینجا ذخیره می‌شود و ${toPersianDigits(BONUS_WORD_REWARD)} سکه جایزه دارد!
+                هر واژه معتبر فارسی دیگری که با این حروف بسازید، اینجا ذخیره می‌شود و {toPersianDigits(BONUS_WORD_REWARD)} سکه جایزه دارد!
               </p>
             ) : (
               <div className="flex flex-col gap-2 max-h-60 overflow-y-auto aamoza-scroll py-1">
