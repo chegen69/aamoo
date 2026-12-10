@@ -10,15 +10,11 @@ export interface AudioSettings {
 
 export const SEAMLESS_PLAYLIST_SRC = '/assets/aamoza_bg_playlist.mp3';
 
-export const BACKGROUND_MUSIC_TRACKS: readonly string[] = [
-  '/assets/aistudio/___________1__5f642b47.mp3',
-  '/assets/aistudio/___________2__30e882c3.mp3',
-  '/assets/aistudio/___________3__b2eb271e.mp3',
-  '/assets/aistudio/__________c085ae63.mp3',
-];
+// The released app ships one concatenated local playlist; source-session tracks are not bundled.
+export const BACKGROUND_MUSIC_TRACKS: readonly string[] = [SEAMLESS_PLAYLIST_SRC];
 
-// Exact segment durations (seconds) of the 4 seamlessly concatenated tracks
-const TRACK_SEGMENT_DURATIONS = [216.29, 203.5, 203.02, 204.89] as const;
+// Total duration of the single local seamless playlist (seconds).
+const TRACK_SEGMENT_DURATIONS = [827.7] as const;
 
 const DEFAULT_SETTINGS: AudioSettings = {
   musicEnabled: true,
