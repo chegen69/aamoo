@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import {
   ClockDriftDetector,
   SealedInt,
@@ -101,6 +102,11 @@ class GameApiClient {
     body?: Record<string, unknown>,
     allowReauth = true
   ): Promise<T> {
+    // Native APK is deliberately offline-first until a trusted backend is provisioned.
+    // All gameplay mutations use the bounded local fallback; never make internet requests.
+    if (Capacitor.isNativePlatform()) {
+      throw new Error('Native offline mode: server API intentionally unavailable.');
+    }
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       'X-Requested-With': 'AamozaClient',
